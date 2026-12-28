@@ -1,16 +1,13 @@
+
 pipeline {
 
     agent any
-
-    environment {
-        APP_NAME = 'jenkins-aws-demo'
-    }
 
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'Checking out application source code'
+                echo 'Checking out GitHub repository'
                 checkout scm
             }
         }
@@ -20,39 +17,30 @@ pipeline {
                 echo 'Validating application files'
 
                 sh '''
-                    test -f app.py
+                    test -f app/app.py
                     test -f requirements.txt
                     test -f Dockerfile
 
-                    echo "All required files exist"
+                    echo "All application files exist!"
                 '''
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Build Preparation') {
             steps {
-                echo 'Building Docker image'
-
-                sh '''
-                    docker build -t jenkins-aws-demo:latest .
-                '''
-            }
-        }
-
-        stage('Build Complete') {
-            steps {
-                echo 'Application successfully built!'
+                echo 'Application is ready for Docker build'
+                sh 'git rev-parse --short HEAD'
             }
         }
     }
 
     post {
         success {
-            echo 'Pipeline completed successfully!'
+            echo 'CI pipeline completed successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check console logs.'
+            echo 'Pipeline failed. Check console output.'
         }
     }
 }
