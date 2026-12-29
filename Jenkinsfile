@@ -3,44 +3,30 @@ pipeline {
 
     agent any
 
-    stages {
-
-        stage('Checkout') {
-            steps {
-                echo 'Checking out GitHub repository'
-                checkout scm
-            }
-        }
-
-        stage('Validate') {
-            steps {
-                echo 'Validating application files'
-
-                sh '''
-                    test -f app/app.py
-                    test -f requirements.txt
-                    test -f Dockerfile
-
-                    echo "All application files exist!"
-                '''
-            }
-        }
-
-        stage('Build Preparation') {
-            steps {
-                echo 'Application is ready for Docker build'
-                sh 'git rev-parse --short HEAD'
-            }
-        }
+    environment {
+        AWS_DEFAULT_REGION = 'ap-south-1'
     }
 
-    post {
-        success {
-            echo 'CI pipeline completed successfully!'
-        }
+    stages {
 
-        failure {
-            echo 'Pipeline failed. Check console output.'
+        stage('AWS Connectivity Test') {
+            steps {
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-lab-credentials',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+
+                    sh '''
+                        echo "Checking AWS connectivity..."
+
+                        aws sts get-caller-identity
+                    '''
+                }
+            }
         }
     }
 }
