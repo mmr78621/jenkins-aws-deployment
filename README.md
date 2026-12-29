@@ -21,3 +21,6 @@ A simple Flask application exposing:
 ## Objective
 
 Build an automated deployment pipeline that fetches application code from GitHub, builds a Docker image and deploys the application to AWS EC2.
+
+--
+Testing automatic Jenkins deployment
