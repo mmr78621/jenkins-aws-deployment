@@ -84,9 +84,9 @@ pipeline {
             }
         }
 
+        
         stage('Deploy Application') {
             steps {
-
                 withCredentials([
                     sshUserPrivateKey(
                         credentialsId: 'ec2-deployment-key',
@@ -94,38 +94,32 @@ pipeline {
                         usernameVariable: 'SSH_USER'
                     )
                 ]) {
-
                     sh '''
                         ssh -i "$SSH_KEY" \
-                          -o StrictHostKeyChecking=accept-new \
-                          "$SSH_USER@$EC2_HOST" << EOF
+                        -o StrictHostKeyChecking=accept-new \
+                        "$SSH_USER@$EC2_HOST" \
+                        "set -e;
+                        cd ${DEPLOY_DIR};
 
-                        set -e
+                        echo 'Building application image...';
+                        docker build -t ${APP_NAME}:${IMAGE_TAG} .;
 
-                        cd ${DEPLOY_DIR}
+                        docker stop ${APP_NAME} 2>/dev/null || true;
+                        docker rm ${APP_NAME} 2>/dev/null || true;
 
-                        echo "Building application image..."
-
-                        docker build \
-                          -t ${APP_NAME}:${IMAGE_TAG} \
-                          .
-
-                        docker stop ${APP_NAME} || true
-                        docker rm ${APP_NAME} || true
-
-                        echo "Starting new application..."
-
+                        echo 'Starting new application...';
                         docker run -d \
-                          --name ${APP_NAME} \
-                          --restart unless-stopped \
-                          -p 80:5000 \
-                          ${APP_NAME}:${IMAGE_TAG}
+                            --name ${APP_NAME} \
+                            --restart unless-stopped \
+                            -p 80:5000 \
+                            ${APP_NAME}:${IMAGE_TAG};
 
-                        EOF
+                        echo 'Deployment commands completed.'"
                     '''
                 }
             }
         }
+
 
         stage('Verify Deployment') {
             steps {
