@@ -4,26 +4,31 @@ pipeline {
     agent any
 
     environment {
-        AWS_DEFAULT_REGION = 'ap-south-1'
+        EC2_HOST = '65.0.178.17'
     }
 
     stages {
 
-        stage('AWS Connectivity Test') {
+        stage('Test EC2 SSH Connection') {
             steps {
 
                 withCredentials([
-                    usernamePassword(
-                        credentialsId: 'aws-lab-credentials',
-                        usernameVariable: 'AWS_ACCESS_KEY_ID',
-                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-deployment-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
                     )
                 ]) {
 
                     sh '''
-                        echo "Checking AWS connectivity..."
+                        echo "Connecting to EC2..."
 
-                        aws sts get-caller-identity
+                        ssh -i "$SSH_KEY" \
+                            -o StrictHostKeyChecking=accept-new \
+                            "$SSH_USER@$EC2_HOST" \
+                            "hostname && docker --version"
+
+                        echo "EC2 SSH connection successful!"
                     '''
                 }
             }
